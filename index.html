@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Vineet's Chatbot Ultimate</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,Arial,sans-serif}
+body{background:#0b1020;color:#fff;height:100dvh}
+#login{height:100dvh;display:flex;justify-content:center;align-items:center;background:linear-gradient(135deg,#0b1020,#3b0764)}
+.card{background:rgba(17,24,39,.95);padding:30px;border-radius:24px;width:min(92%,420px);text-align:center}
+.logo{width:100px;height:100px;border-radius:50%;margin:auto;background:linear-gradient(135deg,#7c3aed,#a855f7);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold}
+input,button{border:none;border-radius:16px}
+#pw,.msgInput{width:100%;padding:14px;background:#1f2937;color:#fff}
+button{padding:12px 16px;background:#7c3aed;color:#fff;cursor:pointer}
+#app{display:none;height:100dvh}
+.wrap{display:flex;height:100%}
+.sidebar{width:270px;background:#111827;padding:12px;overflow:auto;transition:.3s}.sidebar.closed{width:0;padding:0;overflow:hidden}
+.chatItem{background:#1f2937;padding:10px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}.delBtn{background:#dc2626;color:white;padding:4px 7px;border-radius:6px;font-size:11px}.logoImg{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#a855f7);display:flex;align-items:center;justify-content:center;font-weight:bold}
+.main{flex:1;display:flex;flex-direction:column}
+.header{padding:14px;background:linear-gradient(135deg,#7c3aed,#9333ea);display:flex;align-items:center;gap:12px}
+.messages{flex:1;overflow:auto;padding:24px;background:
+radial-gradient(circle at top right,rgba(124,58,237,.18),transparent 35%),
+radial-gradient(circle at bottom left,rgba(147,51,234,.12),transparent 35%)}
+.row{display:flex;align-items:flex-end;gap:10px;margin:18px 0;animation:slide .25s ease}
+.user{justify-content:flex-end}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.botA{background:linear-gradient(135deg,#7c3aed,#9333ea)}
+.userA{background:#374151}
+.bubble{padding:16px 20px;border-radius:22px;max-width:75%;line-height:1.6}
+.bot .bubble{background:#1f2937}
+.user .bubble{background:linear-gradient(135deg,#7c3aed,#9333ea)}
+.inputBar{display:flex;gap:10px;padding:14px;background:#111827}
+.msgInput{flex:1}
+.typing span{display:inline-block;width:8px;height:8px;background:#fff;border-radius:50%;margin:0 2px;animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+@keyframes slide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.sidebar{width:95px}.bubble{max-width:90%}}
+</style>
+</head>
+<body>
+<div id="login"><div class="card"><div class="logo">CR7</div><h2 style="margin:12px 0">Vineet's Chatbot</h2><input id="pw" type="password" placeholder="Password"><button style="width:100%;margin-top:12px" onclick="login()">Enter</button><p id="err"></p></div></div>
+
+<div id="app"><div class="wrap">
+<div class="sidebar">
+<button onclick="newChat()">+ New Chat</button><button onclick="toggleSidebar()">☰</button>
+<input id="chatSearch" placeholder="Search chats" style="width:100%;padding:8px;margin:8px 0;background:#1f2937;color:white;border:none;border-radius:8px"><div id="chatList"></div>
+</div>
+<div class="main">
+<div class="header"><button onclick="toggleSettings()">⚙️</button><div class="logoImg">CR7</div><div><b>Vineet's Chatbot</b><br><small>CR7 Ultimate Edition</small></div></div>
+<div id="messages" class="messages"></div>
+<div class="inputBar">
+<input id="msg" class="msgInput" placeholder="Ask anything...">
+<button onclick="sendMessage()">Send</button>
+</div>
+</div></div></div>
+
+<script>
+const PASSWORD="CR7vineet123";
+const API_KEY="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";
+
+let chats=JSON.parse(localStorage.getItem("vineet_chats")||'[{"title":"Welcome","messages":[{"role":"assistant","content":"Welcome to Vineets Chatbot!"}]}]');
+let current=0;
+
+function login(){
+ if(pw.value===PASSWORD){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';renderChats();renderMessages();}
+ else err.textContent='Wrong password';
+}
+function save(){localStorage.setItem("vineet_chats",JSON.stringify(chats));}
+function renderChats(){
+ chatList.innerHTML="";
+ chats.forEach((c,i)=>{
+ chatList.innerHTML+=`<div class="chatItem"><span onclick="openChat(${i})">${c.title}</span><button class="delBtn" onclick="deleteChat(${i})">Delete</button></div>`;
+ });
+}
+function deleteChat(i){chats.splice(i,1);if(!chats.length) chats=[{title:"Welcome",messages:[{role:"assistant",content:"Welcome!"}]}];current=0;save();renderChats();renderMessages();}
+function openChat(i){current=i;renderMessages();}
+function newChat(){chats.unshift({title:"New Chat",messages:[]});current=0;save();renderChats();renderMessages();}
+function esc(t){let d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+function renderMessages(){
+ messages.innerHTML="";
+ chats[current].messages.forEach(m=>{
+ messages.innerHTML+=`<div class="row ${m.role}">
+ ${m.role==='assistant'?'<div class="avatar botA">⚽</div>':''}
+ <div class="bubble">${esc(m.content)}</div>
+ ${m.role==='user'?'<div class="avatar userA">👤</div>':''}
+ </div>`;
+ });
+ messages.scrollTop=messages.scrollHeight;
+}
+async function sendMessage(){
+ let text=msg.value.trim(); if(!text)return;
+ chats[current].messages.push({role:'user',content:text});
+ if(chats[current].title==='New Chat') chats[current].title=text.slice(0,20);
+ save(); renderChats(); renderMessages(); msg.value='';
+
+ let t=document.createElement('div');
+ t.id='typing';
+ t.className='row assistant';
+ t.innerHTML='<div class="avatar botA">⚽</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+ messages.appendChild(t);
+
+ try{
+ const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+ method:'POST',
+ headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},
+ body:JSON.stringify({model:'llama-3.3-70b-versatile',messages:[{role:'system',content:"You are Vineet\'s Chatbot."},...chats[current].messages.slice(-20)]})
+ });
+ const data=await r.json();
+ document.getElementById('typing')?.remove();
+ await streamAssistantMessage(data.choices?.[0]?.message?.content||'No response.');
+ }catch(e){
+ document.getElementById('typing')?.remove();
+ chats[current].messages.push({role:'assistant',content:'Connection error.'});
+ renderMessages();
+ }
+}
+
+function toggleSidebar(){
+ document.querySelector('.sidebar').classList.toggle('closed');
+}
+function renameChat(i){
+ const n=prompt('Rename chat', chats[i].title);
+ if(n){ chats[i].title=n; save(); renderChats(); }
+}
+
+
+function toggleSettings(){
+ const p=document.getElementById('settingsPanel');
+ p.style.right = p.style.right==='0px' ? '-300px' : '0px';
+}
+function saveBotName(){
+ const n=document.getElementById('botName').value.trim();
+ if(n){
+   localStorage.setItem('bot_name',n);
+   alert('Saved');
+ }
+}
+function exportChats(){
+ const blob=new Blob([JSON.stringify(chats,null,2)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='vineet_chats.json';
+ a.click();
+}
+
+
+// Streaming-style response rendering
+async function streamAssistantMessage(content){
+  let msg = {role:'assistant', content:''};
+  chats[current].messages.push(msg);
+  renderMessages();
+  for(let i=0;i<content.length;i++){
+    msg.content += content[i];
+    renderMessages();
+    await new Promise(r=>setTimeout(r,12));
+  }
+  save();
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('app').style.display==='block')sendMessage();});
+</script>
+
+<div id="settingsPanel" style="position:fixed;right:-300px;top:0;width:300px;height:100%;background:#111827;padding:20px;transition:.3s">
+<h2>Settings</h2>
+<p>Bot Name</p>
+<input id="botName" style="width:100%;padding:10px">
+<br><br>
+<button onclick="saveBotName()">Save</button>
+<button onclick="exportChats()">Export Chats</button>
+</div>
+</body></html>
